@@ -1,11 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import ProjectForm from "@/components/ProjectForm";
 import UploadJson from "@/components/UploadJson";
 import DraftBoard from "@/components/DraftBoard";
+
+type Tab = "ai" | "form" | "json";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "ai", label: "Describe it" },
+  { id: "form", label: "Blank board" },
+  { id: "json", label: "Import JSON" },
+];
 
 export default function NewProjectPage() {
   return (
@@ -16,43 +22,46 @@ export default function NewProjectPage() {
 }
 
 function NewProject() {
-  const initial = useSearchParams().get("tab");
-  const [tab, setTab] = useState<"form" | "json" | "ai">(initial === "json" || initial === "ai" ? initial : "form");
-  const [drafted, setDrafted] = useState<{ json: string; n: number } | null>(null);
+  const asked = useSearchParams().get("tab");
+  const [tab, setTab] = useState<Tab>(asked === "json" || asked === "form" ? asked : "ai");
+  const [handed, setHanded] = useState<{ json: string; n: number } | null>(null);
+
   return (
-    <>
-      <header className="top">
-        <Link href="/boards" className="crumb">
-          ← Boards
-        </Link>
-        <h1>New project</h1>
-      </header>
-      <main className="page">
-        <div className="tabs" role="tablist">
-          <button role="tab" aria-selected={tab === "form"} onClick={() => setTab("form")}>
-            Fill in a form
-          </button>
-          <button role="tab" aria-selected={tab === "json"} onClick={() => setTab("json")}>
-            Upload JSON
-          </button>
-          <button role="tab" aria-selected={tab === "ai"} onClick={() => setTab("ai")}>
-            Describe it
-          </button>
+    <div className={`wrap${tab === "ai" ? "" : " narrow"}`}>
+      <header className="ph" style={{ paddingBottom: 0 }}>
+        <div>
+          <h1>New board</h1>
+          <p>
+            {tab === "ai"
+              ? "Describe the project in your own words. Lanes drafts the columns and cards; you review it before anything is saved."
+              : tab === "form"
+                ? "Start empty and set the columns and labels yourself."
+                : "Bring a board exported from Lanes, or any JSON in the template's shape."}
+          </p>
         </div>
-        {tab === "form" ? (
-          <ProjectForm />
-        ) : tab === "json" ? (
-          // keyed so a fresh draft replaces whatever was in the box
-          <UploadJson key={drafted?.n ?? 0} initialText={drafted?.json} source={drafted ? "the drafted board" : ""} />
-        ) : (
-          <DraftBoard
-            onDraft={(json) => {
-              setDrafted({ json, n: (drafted?.n ?? 0) + 1 });
-              setTab("json");
-            }}
-          />
-        )}
-      </main>
-    </>
+      </header>
+      <div className="seg" role="tablist" aria-label="How to start">
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {/* Kept mounted while hidden, so a draft under review survives a look at the other tabs. */}
+      <div hidden={tab !== "ai"}>
+        <DraftBoard
+          onEditJson={(json) => {
+            setHanded({ json, n: (handed?.n ?? 0) + 1 });
+            setTab("json");
+          }}
+        />
+      </div>
+      {tab === "ai" ? null : tab === "form" ? (
+        <ProjectForm />
+      ) : (
+        // keyed so a fresh hand-off replaces whatever was in the box
+        <UploadJson key={handed?.n ?? 0} initialText={handed?.json} source={handed ? "the drafted board" : ""} />
+      )}
+    </div>
   );
 }
