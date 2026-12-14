@@ -265,3 +265,19 @@
 .dialog-h { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 16px; }
 .dialog-h .mono { color: var(--faint); font-size: 12px; font-weight: 400; }
 
+/* forms */
+.form { display: grid; gap: 16px; }
+.form label, .field { display: grid; gap: 5px; font-size: 13px; font-weight: 500; color: var(--ink); }
+.panel { display: grid; gap: 12px; padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.panel > h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.panel > h2 + .hint { margin-top: -6px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.line { display: flex; gap: 6px; align-items: center; }
+.line input { flex: 1; }
+.cardrow { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 6px; }
+.row { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.form-actions { position: sticky; bottom: 0; padding: 12px 0 20px; background: linear-gradient(transparent, var(--bg) 30%); }
+.drop { display: grid; place-items: center; gap: 6px; border: 1.5px dashed var(--line-strong); border-radius: 12px; padding: 28px; text-align: center; color: var(--mute); background: var(--card); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.drop:hover, .drop.over { border-color: var(--ai-text); background: var(--ai-soft); color: var(--ink); }
+.app textarea.code { font-family: var(--font-mono), ui-monospace, monospace; font-size: 12.5px; }
+
