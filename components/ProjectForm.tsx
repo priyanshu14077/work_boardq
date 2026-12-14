@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { type Board, type BoardInput, defaultPrefix, slugify } from "@/lib/schema";
 import { putBoard } from "@/lib/client";
 
@@ -107,23 +108,28 @@ export default function ProjectForm({ existing }: { existing?: Board }) {
       const out = await r.json();
       if (!r.ok) return setError(out.error ?? `Create failed (${r.status})`);
       router.push(`/p/${out.slug}`);
+      router.refresh();
     } finally {
       setBusy(false);
     }
   }
 
   async function del() {
-    if (!existing) return;
+    if (!existing || busy) return;
+    setBusy(true);
     const r = await fetch(`/api/projects/${existing.slug}`, { method: "DELETE" });
-    if (!r.ok) return setError(`Delete failed (${r.status})`);
+    if (!r.ok) {
+      setBusy(false);
+      return setError(`Delete failed (${r.status})`);
+    }
     router.push("/boards");
     router.refresh();
   }
 
   const body = (
     <form className="form" onSubmit={submit}>
-      <fieldset>
-        <legend>Project</legend>
+      <section className="panel">
+        <h2>Project</h2>
         <label>
           Title
           <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Studio site relaunch" />
@@ -156,10 +162,10 @@ export default function ProjectForm({ existing }: { existing?: Board }) {
           Description
           <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
-      </fieldset>
+      </section>
 
-      <fieldset>
-        <legend>Columns</legend>
+      <section className="panel">
+        <h2>Columns</h2>
         <p className="hint">Left to right. Cards in a column you remove move to the first column.</p>
         {cols.map((c, i) => (
           <div className="line" key={c.key}>
@@ -168,25 +174,35 @@ export default function ProjectForm({ existing }: { existing?: Board }) {
               value={c.name}
               onChange={(e) => setCols(cols.map((x) => (x.key === c.key ? { ...x, name: e.target.value } : x)))}
             />
-            <button type="button" disabled={i === 0} onClick={() => moveCol(i, -1)} aria-label="Move left">
-              ↑
-            </button>
-            <button type="button" disabled={i === cols.length - 1} onClick={() => moveCol(i, 1)} aria-label="Move right">
-              ↓
+            <button type="button" className="icon ghost" disabled={i === 0} onClick={() => moveCol(i, -1)} aria-label="Move left" title="Move left">
+              <ArrowUp size={15} />
             </button>
             <button
               type="button"
+              className="icon ghost"
+              disabled={i === cols.length - 1}
+              onClick={() => moveCol(i, 1)}
+              aria-label="Move right"
+              title="Move right"
+            >
+              <ArrowDown size={15} />
+            </button>
+            <button
+              type="button"
+              className="icon ghost"
+              title="Remove column"
               disabled={cols.length === 1}
               onClick={() => setCols(cols.filter((x) => x.key !== c.key))}
               aria-label="Remove column"
             >
-              ✕
+              <X size={15} />
             </button>
           </div>
         ))}
         <div>
-          <button type="button" onClick={() => setCols([...cols, { key: key(), name: "" }])}>
-            + Column
+          <button type="button" className="sm" onClick={() => setCols([...cols, { key: key(), name: "" }])}>
+            <Plus size={14} />
+            Column
           </button>
         </div>
         {orphaned > 0 && (
@@ -195,10 +211,10 @@ export default function ProjectForm({ existing }: { existing?: Board }) {
             {cols[0]?.name}”.
           </p>
         )}
-      </fieldset>
+      </section>
 
-      <fieldset>
-        <legend>Labels</legend>
+      <section className="panel">
+        <h2>Labels</h2>
         <p className="hint">Comma-separated. These are suggestions on cards; you can still type new ones.</p>
         <label>
           Areas
@@ -208,11 +224,11 @@ export default function ProjectForm({ existing }: { existing?: Board }) {
           Owners
           <input value={owners} onChange={(e) => setOwners(e.target.value)} placeholder="Me, Claude" />
         </label>
-      </fieldset>
+      </section>
 
       {!editing && (
-        <fieldset>
-          <legend>Starting cards (optional)</legend>
+        <section className="panel">
+        <h2>Starting cards (optional)</h2>
           {cards.map((c) => {
             const upd = (patch: Partial<CardRow>) => setCards(cards.map((x) => (x.key === c.key ? { ...x, ...patch } : x)));
             return (
@@ -227,8 +243,14 @@ export default function ProjectForm({ existing }: { existing?: Board }) {
                     </option>
                   ))}
                 </select>
-                <button type="button" aria-label="Remove card" onClick={() => setCards(cards.filter((x) => x.key !== c.key))}>
-                  ✕
+                <button
+                  type="button"
+                  className="icon ghost"
+                  aria-label="Remove card"
+                  title="Remove card"
+                  onClick={() => setCards(cards.filter((x) => x.key !== c.key))}
+                >
+                  <X size={15} />
                 </button>
               </div>
             );
@@ -236,9 +258,11 @@ export default function ProjectForm({ existing }: { existing?: Board }) {
           <div>
             <button
               type="button"
+              className="sm"
               onClick={() => setCards([...cards, { key: key(), title: "", area: "", owner: "", column: Math.min(1, cols.length - 1) }])}
             >
-              + Card
+              <Plus size={14} />
+              Card
             </button>
           </div>
           <datalist id="f-areas">
@@ -251,30 +275,31 @@ export default function ProjectForm({ existing }: { existing?: Board }) {
               <option key={a} value={a} />
             ))}
           </datalist>
-        </fieldset>
+        </section>
       )}
 
       {error && <pre className="err">{error}</pre>}
-      <div className="row">
+      <div className="row form-actions">
         {editing &&
           (confirmDelete ? (
-            <>
-              <span className="msg" style={{ marginRight: "auto" }}>
-                Delete “{existing.title}” and its {existing.cards.length} cards?
-                <button type="button" className="danger" onClick={del} style={{ marginLeft: 8 }}>
-                  Yes, delete
-                </button>
-                <button type="button" onClick={() => setConfirmDelete(false)} style={{ marginLeft: 4 }}>
-                  Keep
-                </button>
+            <span className="row" style={{ marginRight: "auto", justifyContent: "flex-start" }}>
+              <span className="status">
+                Delete “{existing.title}” and its {existing.cards.length} cards? This can&rsquo;t be undone.
               </span>
-            </>
+              <button type="button" className="danger" onClick={del} disabled={busy}>
+                {busy ? "Deleting…" : "Yes, delete"}
+              </button>
+              <button type="button" className="ghost" onClick={() => setConfirmDelete(false)}>
+                Keep it
+              </button>
+            </span>
           ) : (
-            <button type="button" className="danger" style={{ marginRight: "auto" }} onClick={() => setConfirmDelete(true)}>
-              Delete project
+            <button type="button" className="danger ghost" style={{ marginRight: "auto" }} onClick={() => setConfirmDelete(true)}>
+              <Trash2 size={15} />
+              Delete board
             </button>
           ))}
-        <Link className="btn" href={editing ? `/p/${existing.slug}` : "/boards"}>
+        <Link className="btn ghost" href={editing ? `/p/${existing.slug}` : "/boards"}>
           Cancel
         </Link>
         <button className="primary" disabled={busy}>
@@ -286,14 +311,17 @@ export default function ProjectForm({ existing }: { existing?: Board }) {
 
   if (!editing) return body;
   return (
-    <>
-      <header className="top">
-        <Link href={`/p/${existing.slug}`} className="crumb">
-          ← {existing.title}
-        </Link>
-        <h1>Settings</h1>
+    <div className="wrap narrow">
+      <header className="ph">
+        <div>
+          <Link href={`/p/${existing.slug}`} className="crumb">
+            <ArrowLeft size={14} />
+            {existing.title}
+          </Link>
+          <h1>Board settings</h1>
+        </div>
       </header>
-      <main className="page">{body}</main>
-    </>
+      {body}
+    </div>
   );
 }
