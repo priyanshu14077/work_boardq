@@ -222,3 +222,46 @@
   color: oklch(0.4 0.12 var(--h));
 }
 
+/* board */
+.board-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 5; }
+.board-head h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin: 0 6px 0 0; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-head .search { position: relative; display: flex; align-items: center; }
+.board-head .search svg { position: absolute; left: 9px; color: var(--faint); pointer-events: none; }
+.app .board-head .search input { padding-left: 30px; width: 200px; height: 34px; }
+.app .board-head select { height: 34px; }
+.menu { position: relative; }
+.menu-pop {
+  position: absolute; right: 0; top: calc(100% + 6px); min-width: 190px; z-index: 30; padding: 5px;
+  display: grid; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-md);
+  animation: pop 0.14s var(--ease);
+}
+@keyframes pop { from { opacity: 0; transform: translateY(-4px); } }
+.app .menu-pop :is(button, a) { justify-content: flex-start; border: 0; box-shadow: none; background: transparent; height: 32px; font-weight: 400; }
+.app .menu-pop :is(button, a):hover { background: var(--raise); }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 12px; padding: 16px 20px 24px; overflow-x: auto; align-items: start; }
+.col { background: var(--col); border-radius: 12px; padding: 8px; min-height: 120px; transition: box-shadow 0.15s; }
+.col.over { box-shadow: inset 0 0 0 2px var(--ai-text); }
+.col-h { display: flex; align-items: center; gap: 8px; padding: 4px 4px 10px 6px; }
+.col-h h2 { font-size: 13.5px; font-weight: 600; margin: 0; }
+.count { font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.col-h button { margin-left: auto; }
+.cards { display: grid; gap: 8px; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 11px;
+  cursor: grab; display: grid; gap: 7px; box-shadow: var(--shadow-sm); transition: border-color 0.15s, box-shadow 0.15s;
+}
+.card:hover { border-color: var(--line-strong); }
+.card:active { cursor: grabbing; }
+.card .t { font-weight: 500; line-height: 1.4; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 12px; color: var(--mute); }
+.meta .mono { color: var(--faint); font-size: 11.5px; }
+.notes { font-size: 12.5px; color: var(--mute); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.col-empty { font-size: 12.5px; color: var(--faint); padding: 6px 6px 10px; }
+.card.flash { animation: flash 2.4s ease-out; }
+@keyframes flash { 0%, 35% { border-color: var(--ai-text); box-shadow: 0 0 0 3px var(--ai-soft), var(--shadow-md); } }
+
+.app dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); width: min(560px, 92vw); padding: 20px; box-shadow: var(--shadow-md); }
+.app dialog::backdrop { background: rgb(5 7 12 / 0.5); }
+.dialog-h { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 16px; }
+.dialog-h .mono { color: var(--faint); font-size: 12px; font-weight: 400; }
+
