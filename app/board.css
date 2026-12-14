@@ -281,3 +281,7 @@
 .drop:hover, .drop.over { border-color: var(--ai-text); background: var(--ai-soft); color: var(--ink); }
 .app textarea.code { font-family: var(--font-mono), ui-monospace, monospace; font-size: 12.5px; }
 
+/* loading skeletons */
+.sk { background: var(--col); border-radius: 8px; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.55; } }
+
