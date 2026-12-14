@@ -131,3 +131,19 @@
 .hint { font-size: 13px; color: var(--mute); margin: 0; }
 .err { white-space: pre-wrap; color: var(--danger); font: 13px/1.5 var(--font-sans), sans-serif; background: var(--danger-soft); border-radius: var(--radius); padding: 9px 12px; margin: 0; }
 
+/* AI composer: the main way to start a board */
+.composer {
+  display: grid; gap: 10px; padding: 14px; border-radius: 14px;
+  background: var(--card); border: 1px solid var(--ai-edge);
+  box-shadow: 0 0 0 4px var(--ai-soft), var(--shadow-md);
+}
+.composer-head { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.composer-head .spark { color: var(--ai-text); }
+.app .composer textarea { border: 0; box-shadow: none; padding: 2px 2px; resize: none; background: transparent; font-size: 15px; min-height: 76px; }
+.app .composer textarea:focus { box-shadow: none; }
+.composer-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.composer-foot .hint { margin-right: auto; font-size: 12.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.app .chip { height: 28px; padding: 0 10px; font-size: 12.5px; font-weight: 500; border-radius: 99px; color: var(--mute); background: var(--col); border-color: transparent; box-shadow: none; }
+.app .chip:hover:not(:disabled) { color: var(--ink); background: var(--raise); border-color: var(--line); }
+
