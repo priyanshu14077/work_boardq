@@ -214,3 +214,11 @@
 .stage.s3 { background: #1440d6; }
 .stage.done { background: #22a861; }
 
+/* area labels: tinted chip from the label's hue */
+.area {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 5px;
+  font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  background: oklch(0.94 0.045 var(--h));
+  color: oklch(0.4 0.12 var(--h));
+}
+
