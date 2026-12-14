@@ -147,3 +147,14 @@
 .app .chip { height: 28px; padding: 0 10px; font-size: 12.5px; font-weight: 500; border-radius: 99px; color: var(--mute); background: var(--col); border-color: transparent; box-shadow: none; }
 .app .chip:hover:not(:disabled) { color: var(--ink); background: var(--raise); border-color: var(--line); }
 
+/* new board page */
+.new-hero { padding: 0 0 48px; display: grid; gap: 18px; }
+.new-hero h1 { font-size: 28px; line-height: 1.15; letter-spacing: -0.025em; font-weight: 600; margin: 0; }
+.new-hero > p { margin: -8px 0 0; color: var(--mute); max-width: 60ch; }
+.alt { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; color: var(--mute); font-size: 13px; padding: 4px 0 28px; }
+.app .alt button { height: 28px; padding: 0 8px; font-size: 13px; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--col); margin: 6px 0 18px; }
+.app .seg button { height: 30px; border: 0; background: transparent; box-shadow: none; color: var(--mute); }
+.app .seg button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow-sm); }
+.app .seg button:hover:not([aria-selected="true"]) { background: transparent; color: var(--ink); }
+
