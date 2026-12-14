@@ -13,6 +13,7 @@
   "dependencies": {
     "@google/genai": "^3.9.0",
     "@neondatabase/auth": "^0.7.0-beta",
+    "lucide-react": "^1.91.0",
     "next": "16.5.1",
     "postgres": "^4.3.0",
     "react": "19.3.1",
