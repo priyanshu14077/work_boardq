@@ -45,3 +45,38 @@
 .app code, .mono { font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.92em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* controls */
+.app :is(input, select, textarea) {
+  font: inherit; color: var(--ink); background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 10px; min-width: 0;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.app :is(input, select, textarea):hover { border-color: var(--line-strong); }
+.app :is(input, select, textarea):focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px rgb(42 91 255 / 0.18); }
+.app ::placeholder { color: var(--faint); }
+.app textarea { resize: vertical; line-height: 1.5; }
+.app :is(button, .btn) {
+  font: inherit; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 34px; padding: 0 12px; border-radius: var(--radius);
+  color: var(--ink); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-sm);
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+}
+.app :is(button, .btn):hover:not(:disabled) { background: var(--raise); border-color: var(--line-strong); }
+.app :is(button, .btn):active:not(:disabled) { transform: translateY(1px); }
+.app :is(button, .btn) svg { flex: none; }
+.app :is(button.primary, .btn.primary) { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+.app :is(button.primary, .btn.primary):hover:not(:disabled) { background: var(--primary); opacity: 0.9; border-color: transparent; }
+.app :is(button.ai, .btn.ai) { background: var(--ai); color: var(--on-ai); border-color: var(--ai-edge); font-weight: 600; }
+.app :is(button.ai, .btn.ai):hover:not(:disabled) { background: var(--ai-hover); border-color: var(--ai-edge); }
+.app :is(button.ghost, .btn.ghost) { background: transparent; border-color: transparent; box-shadow: none; color: var(--mute); }
+.app :is(button.ghost, .btn.ghost):hover:not(:disabled) { background: var(--raise); border-color: transparent; color: var(--ink); }
+.app button.danger { color: var(--danger); }
+.app button.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
+.app button.icon { width: 34px; padding: 0; }
+.app button.sm, .app .btn.sm { height: 28px; padding: 0 9px; font-size: 13px; }
+.app button.icon.sm { width: 28px; }
+/* Disabled keeps its shape and reads as unavailable, instead of fading into a muddy tint. */
+.app :is(button, .btn):disabled { cursor: default; background: var(--col); color: var(--faint); border-color: transparent; box-shadow: none; }
+.app :is(button.ghost, .btn.ghost):disabled { background: transparent; opacity: 0.45; }
+
