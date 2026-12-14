@@ -49,14 +49,26 @@ export async function listBoards(): Promise<BoardSummary[]> {
   const boards = await Promise.all(slugs.map((s) => readBoard(s).catch(() => null)));
   return boards
     .filter((b): b is Board => !!b)
-    .map((b) => ({
-      slug: b.slug,
-      title: b.title,
-      description: b.description,
-      total: b.cards.length,
-      counts: b.columns.map((c) => ({ ...c, n: b.cards.filter((x) => x.column === c.id).length })),
-      updated: b.cards.reduce((m, c) => (c.updated > m ? c.updated : m), ""),
-    }))
+    .map((b) => {
+      const colName = new Map(b.columns.map((c) => [c.id, c.name]));
+      const last = b.columns[b.columns.length - 1].id;
+      const weekAgo = new Date(Date.now() - 7 * 864e5).toLocaleDateString("en-CA");
+      return {
+        slug: b.slug,
+        title: b.title,
+        description: b.description,
+        total: b.cards.length,
+        counts: b.columns.map((c) => ({ ...c, n: b.cards.filter((x) => x.column === c.id).length })),
+        updated: b.cards.reduce((m, c) => (c.updated > m ? c.updated : m), ""),
+        finishedThisWeek: b.cards.filter((c) => c.column === last && c.updated >= weekAgo).length,
+        // Later cards in the array were touched later (moves append), so walk from the end on ties.
+        recent: [...b.cards]
+          .map((c, i) => ({ c, i }))
+          .sort((x, y) => y.c.updated.localeCompare(x.c.updated) || y.i - x.i)
+          .slice(0, 6)
+          .map(({ c }) => ({ id: c.id, title: c.title, area: c.area, column: colName.get(c.column) ?? c.column, updated: c.updated })),
+      };
+    })
     .sort((a, b) => b.updated.localeCompare(a.updated) || a.title.localeCompare(b.title));
 }
 

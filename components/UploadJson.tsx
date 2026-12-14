@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { type Board, formatZodError, normalizeBoard } from "@/lib/schema";
 
-export default function UploadJson() {
+export default function UploadJson({ initialText = "", source = "" }: { initialText?: string; source?: string }) {
   const router = useRouter();
-  const [text, setText] = useState("");
-  const [fileName, setFileName] = useState("");
+  const [text, setText] = useState(initialText);
+  const [fileName, setFileName] = useState(source);
   const [slug, setSlug] = useState("");
   const [over, setOver] = useState(false);
   const [serverError, setServerError] = useState("");

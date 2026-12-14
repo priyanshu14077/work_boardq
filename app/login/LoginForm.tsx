@@ -31,7 +31,8 @@ export default function LoginForm({ next }: { next: string }) {
     }
     setBusy(false);
     if (message) return setError(message);
-    location.assign(safeNext);
+    // replace, not assign: keeps /login out of history so Back does not land on the form again.
+    location.replace(safeNext);
   }
 
   return (

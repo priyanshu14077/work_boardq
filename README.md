@@ -22,6 +22,13 @@ Storage: with `DATABASE_URL` set, each board is a row in the `boards` table (cre
 column. Saves only land if the row is still at the version that was read, so two writers never overwrite each other.
 Without it, boards are files in `data/boards/`.
 
+## Ask AI
+
+With `GEMINI_API_KEY` set, each board gets an **Ask AI** panel: describe an update in plain words and Gemini proposes
+changes (add, move, edit, delete cards; add columns). Every change is checked against the board, shown with a
+checkbox (deletes unticked by default), and saved only when you press Apply. **New board → Describe it** drafts a whole
+board from requirements and opens it in the JSON preview. The key stays on the server.
+
 ## CLI
 
 Talks to the app over HTTP, so it works against localhost or your deployment. Reads `BOARD_URL` and `BOARD_API_TOKEN` from the environment or `.env.local`.
