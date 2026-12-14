@@ -89,6 +89,10 @@ export type BoardSummary = {
   total: number;
   counts: { id: string; name: string; n: number }[];
   updated: string;
+  /** Cards in the board's last column (treated as "done") updated in the past 7 days. */
+  finishedThisWeek: number;
+  /** Most recently updated cards, newest first. */
+  recent: { id: string; title: string; area: string; column: string; updated: string }[];
 };
 
 export const defaultPrefix = (title: string) =>

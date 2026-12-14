@@ -1,12 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import ProjectForm from "@/components/ProjectForm";
 import UploadJson from "@/components/UploadJson";
 
-export default function NewProject() {
-  const [tab, setTab] = useState<"form" | "json">("form");
+export default function NewProjectPage() {
+  return (
+    <Suspense>
+      <NewProject />
+    </Suspense>
+  );
+}
+
+function NewProject() {
+  const [tab, setTab] = useState<"form" | "json">(useSearchParams().get("tab") === "json" ? "json" : "form");
   return (
     <>
       <header className="top">
