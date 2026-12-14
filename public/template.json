@@ -1,0 +1,27 @@
+{
+  "title": "My project",
+  "slug": "my-project",
+  "description": "One line about what this board tracks.",
+  "idPrefix": "P",
+  "columns": [
+    { "id": "backlog", "name": "Later" },
+    { "id": "next", "name": "Next up" },
+    { "id": "doing", "name": "In progress" },
+    { "id": "waiting", "name": "Waiting on someone" },
+    { "id": "done", "name": "Done" }
+  ],
+  "areas": ["Backend", "Frontend", "Infra"],
+  "owners": ["Me"],
+  "cards": [
+    {
+      "id": "P1",
+      "column": "next",
+      "area": "Backend",
+      "title": "First thing to do",
+      "owner": "Me",
+      "notes": "Optional details. id, area, owner, notes and updated are all optional.",
+      "updated": "2026-12-15"
+    },
+    { "column": "backlog", "title": "A card with only the required fields" }
+  ]
+}

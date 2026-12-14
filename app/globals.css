@@ -1,0 +1,3 @@
+*{box-sizing:border-box}
+body{margin:0}
+:focus-visible{outline:2px solid #5b82ff;outline-offset:2px}

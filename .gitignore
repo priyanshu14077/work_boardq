@@ -1,0 +1,11 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+data/boards/*.tmp
+.env*
+!.env.example
+.vercel
+# Board data stays out of git: it can hold client names and infra ids.
+data/
+legacy/

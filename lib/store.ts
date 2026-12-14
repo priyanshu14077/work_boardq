@@ -1,0 +1,88 @@
+import "server-only";
+import { type Board, type BoardSummary, SLUG_RE, normalizeBoard } from "./schema";
+import { blobDriver } from "./drivers/blob";
+import { fileDriver } from "./drivers/file";
+
+export class StoreError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public board?: Board,
+  ) {
+    super(message);
+  }
+}
+
+/** Raw storage. `tag` is an opaque version (ETag or mtime) used for compare-and-swap. */
+export type Stored = { data: unknown; tag: string };
+export interface Driver {
+  list(): Promise<string[]>;
+  read(slug: string): Promise<Stored | null>;
+  /** Write only if absent. Returns false when the slug is taken. */
+  create(slug: string, json: string): Promise<boolean>;
+  /** Write only if still at `tag`. Returns false when someone wrote in between. */
+  replace(slug: string, json: string, tag: string): Promise<boolean>;
+  remove(slug: string): Promise<boolean>;
+}
+
+const driver: Driver = process.env.BLOB_READ_WRITE_TOKEN ? blobDriver : fileDriver;
+
+const check = (slug: string) => {
+  if (!SLUG_RE.test(slug)) throw new StoreError(400, `bad slug "${slug}"`);
+  return slug;
+};
+const serialize = (b: Board) => JSON.stringify(b, null, 2) + "\n";
+
+async function readWithTag(slug: string) {
+  const s = await driver.read(check(slug));
+  return s && { board: normalizeBoard(s.data, slug), tag: s.tag };
+}
+
+export async function readBoard(slug: string): Promise<Board | null> {
+  return (await readWithTag(slug))?.board ?? null;
+}
+
+export async function listBoards(): Promise<BoardSummary[]> {
+  const slugs = await driver.list();
+  const boards = await Promise.all(slugs.map((s) => readBoard(s).catch(() => null)));
+  return boards
+    .filter((b): b is Board => !!b)
+    .map((b) => ({
+      slug: b.slug,
+      title: b.title,
+      description: b.description,
+      total: b.cards.length,
+      counts: b.columns.map((c) => ({ ...c, n: b.cards.filter((x) => x.column === c.id).length })),
+      updated: b.cards.reduce((m, c) => (c.updated > m ? c.updated : m), ""),
+    }))
+    .sort((a, b) => b.updated.localeCompare(a.updated) || a.title.localeCompare(b.title));
+}
+
+export async function createBoard(raw: unknown): Promise<Board> {
+  const board = normalizeBoard(raw);
+  check(board.slug);
+  board.rev = 1;
+  if (!(await driver.create(board.slug, serialize(board))))
+    throw new StoreError(409, `a project with slug "${board.slug}" already exists`);
+  return board;
+}
+
+/** Replace a board, but only if the caller saw the latest rev and nobody wrote since we read. */
+export async function saveBoard(slug: string, raw: unknown): Promise<Board> {
+  const incoming = normalizeBoard(raw, slug);
+  incoming.slug = slug;
+  const current = await readWithTag(slug);
+  if (!current) throw new StoreError(404, "no such project");
+  if (incoming.rev !== current.board.rev)
+    throw new StoreError(409, "the board changed since you loaded it", current.board);
+  incoming.rev = current.board.rev + 1;
+  if (!(await driver.replace(slug, serialize(incoming), current.tag))) {
+    const fresh = await readBoard(slug);
+    throw new StoreError(409, "the board changed while saving", fresh ?? undefined);
+  }
+  return incoming;
+}
+
+export async function deleteBoard(slug: string) {
+  if (!(await driver.remove(check(slug)))) throw new StoreError(404, "no such project");
+}
