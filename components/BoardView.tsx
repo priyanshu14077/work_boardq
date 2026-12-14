@@ -7,19 +7,24 @@ import { downloadJson, putBoard } from "@/lib/client";
 import { hueStyle } from "@/lib/hue";
 import { applyOps, type Op } from "@/lib/ops";
 import ChatPanel from "./ChatPanel";
+import Spark from "./Spark";
+import { Download, MoreHorizontal, Plus, Search, Settings, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 type Draft = Omit<Card, "id" | "updated"> & { id?: string };
 
 const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
 export default function BoardView({ initial }: { initial: Board }) {
+  const router = useRouter();
   const [board, setBoard] = useState(initial);
   const [q, setQ] = useState("");
   const [area, setArea] = useState("");
   const [owner, setOwner] = useState("");
   const [msg, setMsg] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [chat, setChat] = useState(false);
+  const [chat, setChatState] = useState(false);
+  const [flash, setFlash] = useState<Set<string>>(new Set());
   const [overCol, setOverCol] = useState<string | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const dragId = useRef<string | null>(null);
@@ -48,11 +53,57 @@ export default function BoardView({ initial }: { initial: Board }) {
     const res = await putBoard(next);
     setBoard(res.board);
     setMsg(res.error ?? (res.conflict ? "The board changed elsewhere; reloaded it. Redo your last change." : "Saved"));
-    return !res.error && !res.conflict;
+    const ok = !res.error && !res.conflict;
+    // Clears the client page cache, so the dashboard and sidebar show this change when you go back.
+    if (ok) {
+      router.refresh();
+      setTimeout(() => setMsg((m) => (m === "Saved" ? "" : m)), 2000);
+    }
+    return ok;
   }
 
+  // Remember whether the assistant was open, so a reload keeps the layout you had.
+  function setChat(open: boolean) {
+    setChatState(open);
+    try {
+      localStorage.setItem("lanes:chat-open", open ? "1" : "");
+    } catch {}
+  }
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("lanes:chat-open")) setChatState(true);
+    } catch {}
+  }, []);
+
+  const chatRef = useRef(chat);
+  chatRef.current = chat;
+  // ⌘J / Ctrl+J toggles the assistant, Escape closes it (unless a card dialog is open).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        setChat(!chatRef.current);
+      } else if (e.key === "Escape" && chatRef.current && !dlg.current?.open) setChat(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   // Assistant changes apply to the latest board we hold, then save with the usual rev check.
-  const applyFromChat = (ops: Op[]) => commit(applyOps(latest.current, ops));
+  // Cards that changed glow briefly so you can see what the assistant did.
+  async function applyFromChat(ops: Op[]) {
+    const before = new Map(latest.current.cards.map((c) => [c.id, JSON.stringify(c)]));
+    const next = applyOps(latest.current, ops);
+    const touched = next.cards.filter((c) => before.get(c.id) !== JSON.stringify(c)).map((c) => c.id);
+    const ok = await commit(next);
+    if (ok) {
+      setFlash(new Set(touched));
+      setTimeout(() => setFlash(new Set()), 2400);
+      requestAnimationFrame(() => {
+        document.getElementById(`card-${touched[0]}`)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+      });
+    }
+    return ok;
+  }
 
   function openCard(card: Card | null, column?: string) {
     setDraft(
@@ -93,100 +144,112 @@ export default function BoardView({ initial }: { initial: Board }) {
 
   return (
     <>
-      <header className="top">
-        <Link href="/boards" className="crumb">
-          ← Boards
-        </Link>
-        <h1>{board.title}</h1>
-        <input placeholder="Search" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select aria-label="Area" value={area} onChange={(e) => setArea(e.target.value)}>
-          <option value="">All areas</option>
-          {areas.map((a) => (
-            <option key={a}>{a}</option>
-          ))}
-        </select>
-        <select aria-label="Owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
-          <option value="">All owners</option>
-          {owners.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-        <button className="primary" onClick={() => openCard(null)}>
-          + Card
-        </button>
-        <span className="msg" role="status">
+      <header className="board-head">
+        <h1 title={board.title}>{board.title}</h1>
+        <label className="search">
+          <Search size={15} />
+          <input type="search" placeholder="Search cards" aria-label="Search cards" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        {areas.length > 0 && (
+          <select aria-label="Filter by area" value={area} onChange={(e) => setArea(e.target.value)}>
+            <option value="">All areas</option>
+            {areas.map((a) => (
+              <option key={a}>{a}</option>
+            ))}
+          </select>
+        )}
+        {owners.length > 0 && (
+          <select aria-label="Filter by owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
+            <option value="">All owners</option>
+            {owners.map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </select>
+        )}
+        <span className="status" role="status">
           {msg}
         </span>
         <span className="spacer" />
-        <button className={chat ? "primary" : undefined} aria-pressed={chat} onClick={() => setChat(!chat)}>
-          Ask AI
+        <button
+          className={`ask${chat ? " on" : ""}`}
+          aria-pressed={chat}
+          onClick={() => setChat(!chat)}
+          title="Ask AI (⌘J)"
+        >
+          <Spark /> Ask AI
         </button>
-        <button onClick={() => downloadJson(`${board.slug}.json`, board)}>Export JSON</button>
-        <Link className="btn" href={`/p/${board.slug}/settings`}>
-          Settings
-        </Link>
+        <button className="primary" onClick={() => openCard(null)}>
+          <Plus size={15} />
+          Add card
+        </button>
+        <BoardMenu slug={board.slug} onExport={() => downloadJson(`${board.slug}.json`, board)} />
       </header>
 
       <div className={chat ? "with-chat" : undefined}>
-      <main className="board">
-        {board.columns.map((col) => {
-          const cards = board.cards.filter((c) => c.column === col.id && visible(c));
-          return (
-            <section
-              key={col.id}
-              className={`col${overCol === col.id ? " over" : ""}`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setOverCol(col.id);
-              }}
-              onDragLeave={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverCol(null);
-              }}
-              onDrop={() => drop(col.id)}
-            >
-              <h2>
-                <span>{col.name}</span>
-                <span>
-                  {cards.length}{" "}
+        <main className="board">
+          {board.columns.map((col) => {
+            const cards = board.cards.filter((c) => c.column === col.id && visible(c));
+            return (
+              <section
+                key={col.id}
+                className={`col${overCol === col.id ? " over" : ""}`}
+                aria-label={col.name}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setOverCol(col.id);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverCol(null);
+                }}
+                onDrop={() => drop(col.id)}
+              >
+                <div className="col-h">
+                  <h2>{col.name}</h2>
+                  <span className="count">{cards.length}</span>
                   <button
+                    className="ghost icon sm"
                     aria-label={`Add card to ${col.name}`}
-                    style={{ padding: "0 6px", marginLeft: 4 }}
+                    title={`Add card to ${col.name}`}
                     onClick={() => openCard(null, col.id)}
                   >
-                    +
+                    <Plus size={15} />
                   </button>
-                </span>
-              </h2>
-              {cards.map((c) => (
-                <article
-                  key={c.id}
-                  className="card"
-                  draggable
-                  tabIndex={0}
-                  onDragStart={() => (dragId.current = c.id)}
-                  onClick={() => openCard(c)}
-                  onKeyDown={(e) => e.key === "Enter" && openCard(c)}
-                >
-                  <div className="t">{c.title}</div>
-                  <div className="meta">
-                    {c.area && (
-                      <span className="area" style={hueStyle(c.area)}>
-                        {c.area}
-                      </span>
-                    )}
-                    {c.owner && <span>{c.owner}</span>}
-                    <span>
-                      {c.id} · {c.updated}
-                    </span>
-                  </div>
-                  {c.notes && <div className="notes">{c.notes}</div>}
-                </article>
-              ))}
-            </section>
-          );
-        })}
-      </main>
-      {chat && <ChatPanel board={board} onApply={applyFromChat} onClose={() => setChat(false)} />}
+                </div>
+                <div className="cards">
+                  {cards.map((c) => (
+                    <article
+                      key={c.id}
+                      id={`card-${c.id}`}
+                      className={`card${flash.has(c.id) ? " flash" : ""}`}
+                      draggable
+                      tabIndex={0}
+                      onDragStart={() => (dragId.current = c.id)}
+                      onClick={() => openCard(c)}
+                      onKeyDown={(e) => e.key === "Enter" && openCard(c)}
+                    >
+                      <div className="t">{c.title}</div>
+                      {c.notes && <div className="notes">{c.notes}</div>}
+                      <div className="meta">
+                        {c.area && (
+                          <span className="area" style={hueStyle(c.area)}>
+                            {c.area}
+                          </span>
+                        )}
+                        {c.owner && <span>{c.owner}</span>}
+                        <span className="spacer" />
+                        <span className="mono">{c.id}</span>
+                      </div>
+                    </article>
+                  ))}
+                  {cards.length === 0 && (
+                    <p className="col-empty">{needle || area || owner ? "No matching cards" : "Drop a card here"}</p>
+                  )}
+                </div>
+              </section>
+            );
+          })}
+        </main>
+        {chat && <ChatPanel board={board} onApply={applyFromChat} onClose={() => setChat(false)} />}
       </div>
 
       <dialog ref={dlg} onClose={() => setDraft(null)}>
@@ -236,7 +299,10 @@ function CardForm(props: {
         props.onSave({ ...d, title: d.title.trim(), area: d.area.trim(), owner: d.owner.trim() });
       }}
     >
-      <strong>{d.id ? `Edit ${d.id}` : "New card"}</strong>
+      <h2 className="dialog-h">
+        {d.id ? "Edit card" : "New card"}
+        {d.id && <span className="mono">{d.id}</span>}
+      </h2>
       <label>
         Title
         <input required autoFocus value={d.title} onChange={set("title")} />
@@ -277,15 +343,59 @@ function CardForm(props: {
       </datalist>
       <div className="row">
         {props.onDelete && (
-          <button type="button" className="danger" onClick={props.onDelete} style={{ marginRight: "auto" }}>
+          <button type="button" className="danger ghost" onClick={props.onDelete} style={{ marginRight: "auto" }}>
+            <Trash2 size={15} />
             Delete
           </button>
         )}
-        <button type="button" onClick={props.onCancel}>
+        <button type="button" className="ghost" onClick={props.onCancel}>
           Cancel
         </button>
-        <button className="primary">Save</button>
+        <button className="primary">{d.id ? "Save card" : "Add card"}</button>
       </div>
     </form>
+  );
+}
+
+/** Less-used board actions, behind one button so the header stays about the work. */
+function BoardMenu({ slug, onExport }: { slug: string; onExport: () => void }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  return (
+    <div className="menu" ref={root}>
+      <button className="icon" aria-label="More board actions" aria-expanded={open} title="More" onClick={() => setOpen(!open)}>
+        <MoreHorizontal size={16} />
+      </button>
+      {open && (
+        <div className="menu-pop" role="menu">
+          <button
+            role="menuitem"
+            onClick={() => {
+              onExport();
+              setOpen(false);
+            }}
+          >
+            <Download size={15} />
+            Export JSON
+          </button>
+          <Link role="menuitem" className="btn" href={`/p/${slug}/settings`}>
+            <Settings size={15} />
+            Board settings
+          </Link>
+        </div>
+      )}
+    </div>
   );
 }

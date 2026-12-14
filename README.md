@@ -22,12 +22,19 @@ Storage: with `DATABASE_URL` set, each board is a row in the `boards` table (cre
 column. Saves only land if the row is still at the version that was read, so two writers never overwrite each other.
 Without it, boards are files in `data/boards/`.
 
-## Ask AI
+## Describe it, and Ask AI
 
-With `GEMINI_API_KEY` set, each board gets an **Ask AI** panel: describe an update in plain words and Gemini proposes
-changes (add, move, edit, delete cards; add columns). Every change is checked against the board, shown with a
-checkbox (deletes unticked by default), and saved only when you press Apply. **New board → Describe it** drafts a whole
-board from requirements and opens it in the JSON preview. The key stays on the server.
+Both need `GEMINI_API_KEY` (server-side only).
+
+- **Describe it** (the dashboard box, or **New board**): write what the project is in your own words. The board drafts
+  itself live, column by column, then you can ask for changes ("Sam owns testing", "add a QA column") before you
+  create it. Nothing is saved until you press Create.
+- **Ask AI** on a board (⌘J): tell it what happened. The reply streams in, then it lists the exact changes with
+  checkboxes (deletes start unticked) and applies them only when you press Apply. Changed cards glow briefly.
+
+Answers stream as NDJSON from `/api/draft` and `/api/projects/<slug>/chat`. Models are tried in order
+(`gemini-3.5-flash`, `3.6-flash`, `3.5-flash-lite`); one that is overloaded or silent for 15 s is skipped.
+Set `GEMINI_MODEL` to try another first.
 
 ## CLI
 
