@@ -11,7 +11,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <Mark />
           {NAME.toLowerCase()}
         </span>
-        <h1>Sign in to your boards</h1>
+        <h1>Your boards</h1>
         <LoginForm next={next ?? "/boards"} />
       </div>
     </div>

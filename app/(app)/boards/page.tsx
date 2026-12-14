@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listBoards } from "@/lib/store";
 import { hueStyle } from "@/lib/hue";
+import SignOut from "@/components/SignOut";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export default async function Home() {
         <Link className="btn primary" href="/new">
           + New project
         </Link>
+        <SignOut />
       </header>
       <main className="page" style={{ maxWidth: "none" }}>
         {boards.length === 0 ? (

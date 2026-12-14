@@ -1,7 +1,7 @@
 import "server-only";
 import { type Board, type BoardSummary, SLUG_RE, normalizeBoard } from "./schema";
-import { blobDriver } from "./drivers/blob";
 import { fileDriver } from "./drivers/file";
+import { postgresDriver } from "./drivers/postgres";
 
 export class StoreError extends Error {
   constructor(
@@ -25,7 +25,9 @@ export interface Driver {
   remove(slug: string): Promise<boolean>;
 }
 
-const driver: Driver = process.env.BLOB_READ_WRITE_TOKEN ? blobDriver : fileDriver;
+// Postgres when a database is configured (Vercel + Neon); local JSON files otherwise.
+// Vercel's disk is read-only, so production must have DATABASE_URL.
+const driver: Driver = process.env.DATABASE_URL || process.env.POSTGRES_URL ? postgresDriver : fileDriver;
 
 const check = (slug: string) => {
   if (!SLUG_RE.test(slug)) throw new StoreError(400, `bad slug "${slug}"`);

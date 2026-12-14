@@ -227,7 +227,7 @@ export default function Landing() {
           <Mark size={18} />
           {NAME.toLowerCase()}
         </span>
-        <span>A personal board. Private behind your password.</span>
+        <span>A personal board. Private behind your sign-in.</span>
       </footer>
     </div>
   );

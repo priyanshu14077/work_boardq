@@ -14,11 +14,5 @@ export function errorResponse(e: unknown) {
 
 /** Route-handler auth check; returns a 401 response, or null when the caller may proceed. */
 export async function unauthorized(req: Request) {
-  const cookies = new Map(
-    (req.headers.get("cookie") ?? "").split(/;\s*/).filter(Boolean).map((c) => {
-      const i = c.indexOf("=");
-      return [c.slice(0, i), { value: decodeURIComponent(c.slice(i + 1)) }] as const;
-    }),
-  );
-  return (await isAuthed({ headers: req.headers, cookies })) ? null : NextResponse.json({ error: "sign in first" }, { status: 401 });
+  return (await isAuthed(req)) ? null : NextResponse.json({ error: "sign in first" }, { status: 401 });
 }

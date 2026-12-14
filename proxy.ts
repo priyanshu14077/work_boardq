@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isAuthed } from "@/lib/auth";
+import { authConfigured, authDisabled, neonAuth, tokenOk } from "@/lib/auth";
 
-// First gate for the app. Route handlers and the (app) layout check again; this only saves a round trip.
+// First gate. Pages go through Neon Auth's middleware (which also refreshes sessions);
+// API routes check the session or the CLI token themselves, so they are passed through here.
 export async function proxy(req: NextRequest) {
-  if (await isAuthed(req)) return NextResponse.next();
-  if (req.nextUrl.pathname.startsWith("/api/")) return NextResponse.json({ error: "sign in first" }, { status: 401 });
-  const url = new URL("/login", req.url);
-  url.searchParams.set("next", req.nextUrl.pathname);
-  return NextResponse.redirect(url);
+  if (authDisabled() || req.nextUrl.pathname.startsWith("/api/") || (await tokenOk(req.headers)))
+    return NextResponse.next();
+  if (!authConfigured()) return NextResponse.redirect(new URL("/login", req.url));
+  return neonAuth().middleware({ loginUrl: "/login" })(req);
 }
 
-export const config = { matcher: ["/boards/:path*", "/new", "/p/:path*", "/api/projects/:path*"] };
+export const config = { matcher: ["/boards/:path*", "/new", "/p/:path*"] };
