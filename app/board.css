@@ -112,3 +112,33 @@ pre.preview{background:var(--card);border:1px solid var(--line);border-radius:8p
   .dash-head{flex-direction:column}
 }
 @media (prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
+
+/* board assistant */
+.with-chat{display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:start}
+.chat{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--card)}
+.chat-h{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.chat-h button{padding:2px 8px}
+.chat-log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.chat-empty{color:var(--mute);font-size:13px;display:grid;gap:8px}
+.chat-empty p{margin:0 0 4px}
+.app .chat-ex{justify-content:flex-start;text-align:left;font-size:13px}
+.msg{border-radius:10px;padding:9px 11px;font-size:13.5px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg p{margin:0}
+.msg-user{align-self:flex-end;background:var(--accent);color:#fff}
+.msg-ai{align-self:flex-start;background:var(--col);display:grid;gap:8px}
+.msg-err{align-self:flex-start;background:light-dark(#ffeceb,#3a1e1c);color:var(--danger)}
+.chat-wait{color:var(--mute)}
+.chat-changes,.chat-problems{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.chat-changes label{display:flex;gap:7px;align-items:flex-start;cursor:pointer}
+.chat-changes input{margin-top:3px}
+.chat-changes .danger{color:var(--danger)}
+.chat-problems{font-size:12px;color:var(--mute)}
+.chat-status{font-size:12px;color:var(--mute)}
+.msg-ai .row{justify-content:flex-start}
+.chat-in{display:grid;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.chat-in textarea{width:100%;resize:none}
+.chat-in button{justify-self:end}
+@media (max-width:900px){
+  .with-chat{display:block}
+  .chat{position:fixed;inset:auto 0 0 0;height:75vh;z-index:20;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -12px 30px rgb(0 0 0 / .3)}
+}

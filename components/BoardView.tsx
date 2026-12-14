@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type Board, type Card, nextCardId, today } from "@/lib/schema";
 import { downloadJson, putBoard } from "@/lib/client";
 import { hueStyle } from "@/lib/hue";
+import { applyOps, type Op } from "@/lib/ops";
+import ChatPanel from "./ChatPanel";
 
 type Draft = Omit<Card, "id" | "updated"> & { id?: string };
 
@@ -17,6 +19,7 @@ export default function BoardView({ initial }: { initial: Board }) {
   const [owner, setOwner] = useState("");
   const [msg, setMsg] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [chat, setChat] = useState(false);
   const [overCol, setOverCol] = useState<string | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const dragId = useRef<string | null>(null);
@@ -38,13 +41,18 @@ export default function BoardView({ initial }: { initial: Board }) {
     return () => clearInterval(t);
   }, [board.slug]);
 
+  /** Save a new version of the board. Resolves true when the save landed. */
   async function commit(next: Board) {
     setBoard(next);
     setMsg("Saving…");
     const res = await putBoard(next);
     setBoard(res.board);
     setMsg(res.error ?? (res.conflict ? "The board changed elsewhere; reloaded it. Redo your last change." : "Saved"));
+    return !res.error && !res.conflict;
   }
+
+  // Assistant changes apply to the latest board we hold, then save with the usual rev check.
+  const applyFromChat = (ops: Op[]) => commit(applyOps(latest.current, ops));
 
   function openCard(card: Card | null, column?: string) {
     setDraft(
@@ -110,12 +118,16 @@ export default function BoardView({ initial }: { initial: Board }) {
           {msg}
         </span>
         <span className="spacer" />
+        <button className={chat ? "primary" : undefined} aria-pressed={chat} onClick={() => setChat(!chat)}>
+          Ask AI
+        </button>
         <button onClick={() => downloadJson(`${board.slug}.json`, board)}>Export JSON</button>
         <Link className="btn" href={`/p/${board.slug}/settings`}>
           Settings
         </Link>
       </header>
 
+      <div className={chat ? "with-chat" : undefined}>
       <main className="board">
         {board.columns.map((col) => {
           const cards = board.cards.filter((c) => c.column === col.id && visible(c));
@@ -174,6 +186,8 @@ export default function BoardView({ initial }: { initial: Board }) {
           );
         })}
       </main>
+      {chat && <ChatPanel board={board} onApply={applyFromChat} onClose={() => setChat(false)} />}
+      </div>
 
       <dialog ref={dlg} onClose={() => setDraft(null)}>
         {draft && (
